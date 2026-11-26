@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Preparación ISTQB® CTFL v4.0 — Plataforma de Estudio QA</title>
-  <link rel="stylesheet" href="styles.css?v=2" />
+  <link rel="stylesheet" href="styles.css?v=3" />
 </head>
 <body>
   <!-- Encabezado Principal -->
@@ -14,13 +14,15 @@
         <span class="brand-badge">ISTQB v4.0</span>
         <div>
           <span class="brand-title">Centro de Estudio CTFL v4.0 — QA Manual</span>
-          <span class="brand-subtitle">Lectura por Capítulos • Simuladores 40 Preguntas (1h sin cierre) • Entrenador K3 • Flashcards</span>
+          <span class="brand-subtitle">Lectura • Repaso (Mapas y Aparea) • Banco ExpandTesting • Simuladores • Flashcards</span>
         </div>
       </div>
 
       <nav class="main-nav" aria-label="Navegación principal">
         <button class="nav-btn active" data-view="dashboard">📊 Mi Diagnóstico</button>
         <button class="nav-btn" data-view="reading">📖 Lectura (Cap. 1–6)</button>
+        <button class="nav-btn" data-view="repaso">🧠 Repaso (Mapas y Aparea)</button>
+        <button class="nav-btn" data-view="expandbank">🔎 Banco ExpandTesting (159)</button>
         <button class="nav-btn" data-view="k3">🧮 Entrenador K3</button>
         <button class="nav-btn" data-view="simulators">⏱ Simuladores (40 Preg.)</button>
         <button class="nav-btn" data-view="flashcards">🗂 Flashcards (Cap. 1–6)</button>
@@ -621,12 +623,109 @@
         </div>
       </div>
     </section>
+
+    <!-- ==================== VISTA 6: REPASO PRE-SIMULADOR (MAPAS MENTALES Y APAREA) ==================== -->
+    <section id="view-repaso" class="view-section">
+      <div class="section-header">
+        <h1 class="section-title">Repaso Pre-Simulador: Mapas Mentales y Aparea (Capítulos 1 al 6)</h1>
+        <p class="section-desc">
+          Repaso visual sencillo basado directamente en tus <strong>FICHAS DE ESTUDIO ISTQB</strong> y los puntos de <code>Debilidades.docx</code> (Testware, Roles, Revisiones, Transición de Estados, Monitoreo/Control, Defectos, Configuración y Herramientas) para fijar conceptos antes de tomar un simulador.
+        </p>
+      </div>
+
+      <div class="reading-toolbar">
+        <div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;">
+          <label for="repaso-chapter-select" style="font-weight:600;font-size:0.88rem;">Capítulo / Enfoque:</label>
+          <select id="repaso-chapter-select" class="search-input">
+            <option value="weakness">⚠️ Solo Mis Temas de Debilidades (Fichas Clave)</option>
+            <option value="all">Todos los Capítulos (1 al 6)</option>
+            <option value="1">Capítulo 1: Fundamentos y Testware</option>
+            <option value="2">Capítulo 2: Pruebas en el SDLC</option>
+            <option value="3">Capítulo 3: Revisiones y Roles</option>
+            <option value="4">Capítulo 4: Transición de Estados y Técnicas</option>
+            <option value="5">Capítulo 5: Monitoreo, Control, Defectos y CM</option>
+            <option value="6">Capítulo 6: Herramientas de Prueba</option>
+          </select>
+        </div>
+
+        <div class="reading-filter-tabs">
+          <button class="filter-tab active" data-repasomode="all">🧩 Mapas + Aparea</button>
+          <button class="filter-tab" data-repasomode="mindmaps">🗺️ Solo Mapas Mentales</button>
+          <button class="filter-tab" data-repasomode="matching">🔗 Solo Aparea</button>
+          <button class="btn btn-sm" onclick="switchView('flashcards', { chapterFilter: 'weakness' })">🗂 Ir a Flashcards</button>
+        </div>
+      </div>
+
+      <div id="repaso-mindmaps-section">
+        <h2 style="font-size:1.2rem;margin-bottom:0.85rem;">🗺️ Mapas Mentales y Esquemas (Tus Fichas de Estudio)</h2>
+        <div id="repaso-mindmaps-container" class="grid-2"></div>
+      </div>
+
+      <div id="repaso-matching-section" style="margin-top:1.75rem;">
+        <h2 style="font-size:1.2rem;margin-bottom:0.4rem;">🔗 Juegos de Aparea (Empareja Concepto ↔ Definición)</h2>
+        <p style="font-size:0.88rem;color:var(--text-secondary);margin-bottom:1rem;">
+          Toca un elemento de la columna izquierda y luego su pareja en la columna derecha para comprobar tu memoria al instante.
+        </p>
+        <div id="repaso-matching-container"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VISTA 7: BANCO RECOPILADO DE EXPANDTESTING (159 PREGUNTAS) ==================== -->
+    <section id="view-expandbank" class="view-section">
+      <div class="section-header">
+        <h1 class="section-title">Banco Recopilado: ISTQB ExpandTesting (Sample Quiz 1–4)</h1>
+        <p class="section-desc">
+          Las <strong>159 preguntas exactas</strong> de los 4 simuladores de <code>istqb.expandtesting.com</code> (<em>Quiz 1: 40, Quiz 2: 40, Quiz 3: 40, Quiz 4: 39</em>), recopiladas tal cual sin inventar preguntas nuevas y segmentadas por capítulo.
+        </p>
+      </div>
+
+      <div class="reading-toolbar">
+        <div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;">
+          <select id="exp-chapter-filter" class="search-input">
+            <option value="all">Todos los Capítulos (159 preguntas)</option>
+            <option value="1">Capítulo 1: Fundamentos (32 preg.)</option>
+            <option value="2">Capítulo 2: SDLC (23 preg.)</option>
+            <option value="3">Capítulo 3: Pruebas Estáticas (17 preg.)</option>
+            <option value="4">Capítulo 4: Análisis y Diseño (44 preg.)</option>
+            <option value="5">Capítulo 5: Gestión de Pruebas (36 preg.)</option>
+            <option value="6">Capítulo 6: Herramientas (7 preg.)</option>
+          </select>
+
+          <select id="exp-quiz-filter" class="search-input">
+            <option value="all">Los 4 Simuladores (Quiz 1–4)</option>
+            <option value="1">Sample Quiz 1 (40 preg.)</option>
+            <option value="2">Sample Quiz 2 (40 preg.)</option>
+            <option value="3">Sample Quiz 3 (40 preg.)</option>
+            <option value="4">Sample Quiz 4 (39 preg.)</option>
+          </select>
+
+          <label style="display:flex;align-items:center;gap:0.4rem;font-size:0.84rem;cursor:pointer;font-weight:600;">
+            <input type="checkbox" id="exp-weakness-only" />
+            <span>⚠️ Solo ámbito de mis debilidades / imágenes (61)</span>
+          </label>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+          <input type="search" id="exp-search-input" class="search-input" placeholder="Buscar palabra en preguntas..." />
+          <button class="btn btn-sm" id="exp-toggle-all-btn">👁 Mostrar todas las respuestas</button>
+        </div>
+      </div>
+
+      <div id="exp-summary-bar" class="card" style="padding:0.85rem 1.15rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
+        <span id="exp-count-label" style="font-weight:600;">Mostrando 159 preguntas</span>
+        <span style="font-size:0.84rem;color:var(--text-secondary);">Puedes hacer clic en cualquier opción (A, B, C, D) para probarte o usar "Ver Respuesta".</span>
+      </div>
+
+      <div id="exp-questions-list"></div>
+    </section>
   </main>
 
   <!-- Datos y Lógica -->
   <script src="data_chapters.js"></script>
   <script src="data_flashcards.js"></script>
   <script src="data_exams.js"></script>
-  <script src="app.js"></script>
+  <script src="data_repaso.js"></script>
+  <script src="data_expandtesting.js"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>

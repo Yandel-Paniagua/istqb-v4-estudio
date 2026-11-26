@@ -41,6 +41,8 @@
     initFlashcards();
     initSimulatorsHub();
     initK3Trainer();
+    initRepasoView();
+    initExpandBankView();
     renderDashboardHistory();
   });
 
@@ -1006,6 +1008,293 @@
       [copy[i], copy[j]] = [copy[j], copy[i]];
     }
     return copy;
+  }
+
+  // ================= APARTADO 6: REPASO PRE-SIMULADOR (MAPAS MENTALES Y APAREA) =================
+  function initRepasoView() {
+    if (!window.ISTQB_REPASO_DATA) return;
+    const chSelect = document.getElementById("repaso-chapter-select");
+    const modeBtns = document.querySelectorAll(".filter-tab[data-repasomode]");
+    let currentFilter = chSelect ? chSelect.value : "weakness";
+    let currentMode = "all"; // all | mindmaps | matching
+    const matchState = {}; // { gameId: { selectedLeft: null, matchedIds: {}, rightOrder: [] } }
+
+    function renderRepaso() {
+      const mmSec = document.getElementById("repaso-mindmaps-section");
+      const maSec = document.getElementById("repaso-matching-section");
+      if (mmSec) mmSec.style.display = currentMode === "matching" ? "none" : "block";
+      if (maSec) maSec.style.display = currentMode === "mindmaps" ? "none" : "block";
+
+      // 1. Render Mindmaps
+      const mmContainer = document.getElementById("repaso-mindmaps-container");
+      if (mmContainer) {
+        const maps = window.ISTQB_REPASO_DATA.mindmaps.filter((m) => {
+          if (currentFilter === "weakness") return m.isWeakness;
+          if (currentFilter === "all") return true;
+          return m.chapter === parseInt(currentFilter, 10);
+        });
+        mmContainer.innerHTML = maps.length === 0
+          ? `<div class="card"><p style="color:var(--text-secondary);">No hay mapas mentales para este filtro.</p></div>`
+          : maps.map((m) => `
+            <div class="card mindmap-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.4rem;">
+                <span class="badge">Capítulo ${m.chapter}</span>
+                ${m.isWeakness ? '<span class="badge badge-priority">⚠️ Ficha Clave</span>' : ""}
+              </div>
+              <div>
+                <h3 style="font-size:1.08rem;margin-bottom:0.2rem;">${escapeHtml(m.title)}</h3>
+                <p style="font-size:0.82rem;color:var(--text-secondary);">${escapeHtml(m.subtitle)}</p>
+              </div>
+              <div class="mindmap-root">${escapeHtml(m.rootLabel)}</div>
+              <div class="mindmap-branches">
+                ${m.branches.map((b, bi) => `
+                  <details class="mindmap-branch" ${bi < 2 ? "open" : ""}>
+                    <summary>${escapeHtml(b.title)}</summary>
+                    <p class="mindmap-branch-desc">${escapeHtml(b.desc)}</p>
+                    <ul class="mindmap-items">
+                      ${b.items.map((it) => `<li>${escapeHtml(it)}</li>`).join("")}
+                    </ul>
+                  </details>
+                `).join("")}
+              </div>
+            </div>
+          `).join("");
+      }
+
+      // 2. Render Aparea (Matching) Games
+      const maContainer = document.getElementById("repaso-matching-container");
+      if (maContainer) {
+        const games = window.ISTQB_REPASO_DATA.matchingGames.filter((g) => {
+          if (currentFilter === "weakness") return g.isWeakness;
+          if (currentFilter === "all") return true;
+          return g.chapter === parseInt(currentFilter, 10);
+        });
+        maContainer.innerHTML = games.length === 0
+          ? `<div class="card"><p style="color:var(--text-secondary);">No hay juegos de aparea para este filtro.</p></div>`
+          : games.map((g) => {
+              if (!matchState[g.id]) {
+                matchState[g.id] = {
+                  selectedLeft: null,
+                  matchedIds: {},
+                  errors: 0,
+                  rightOrder: shuffleArray(g.pairs)
+                };
+              }
+              const st = matchState[g.id];
+              const doneCount = Object.keys(st.matchedIds).length;
+              const allDone = doneCount === g.pairs.length;
+              return `
+                <div class="card" data-gameid="${g.id}">
+                  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
+                    <div>
+                      <span class="badge">Capítulo ${g.chapter}</span>
+                      <h3 style="font-size:1.08rem;margin-top:0.35rem;">${escapeHtml(g.title)}</h3>
+                      <p style="font-size:0.84rem;color:var(--text-secondary);">${escapeHtml(g.desc)}</p>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+                      <span class="badge" style="background:${allDone ? "var(--success-bg)" : "var(--bg-muted)"};color:${allDone ? "var(--success-text)" : "var(--text-secondary)"};">
+                        ${allDone ? `✔ ¡Completado! (${st.errors} errores)` : `${doneCount} / ${g.pairs.length} parejas`}
+                      </span>
+                      <button class="btn btn-sm match-reset-btn" data-gameid="${g.id}">↻ Reiniciar</button>
+                    </div>
+                  </div>
+                  <div class="match-grid">
+                    <div class="match-col">
+                      ${g.pairs.map((p) => {
+                        const isMatched = !!st.matchedIds[p.id];
+                        const isSel = st.selectedLeft === p.id;
+                        return `<button class="match-item match-left ${isMatched ? "matched" : ""} ${isSel ? "selected" : ""}" data-gameid="${g.id}" data-pairid="${p.id}" ${isMatched ? "disabled" : ""}>${escapeHtml(p.left)}</button>`;
+                      }).join("")}
+                    </div>
+                    <div class="match-col">
+                      ${st.rightOrder.map((p) => {
+                        const isMatched = !!st.matchedIds[p.id];
+                        return `<button class="match-item match-right ${isMatched ? "matched" : ""}" data-gameid="${g.id}" data-pairid="${p.id}" ${isMatched ? "disabled" : ""}>${escapeHtml(p.right)}</button>`;
+                      }).join("")}
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join("");
+
+        // Bind matching interactions
+        maContainer.querySelectorAll(".match-left").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const gid = btn.getAttribute("data-gameid");
+            const pid = btn.getAttribute("data-pairid");
+            matchState[gid].selectedLeft = matchState[gid].selectedLeft === pid ? null : pid;
+            renderRepaso();
+          });
+        });
+
+        maContainer.querySelectorAll(".match-right").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const gid = btn.getAttribute("data-gameid");
+            const rightPid = btn.getAttribute("data-pairid");
+            const st = matchState[gid];
+            if (!st.selectedLeft) return;
+            if (st.selectedLeft === rightPid) {
+              st.matchedIds[rightPid] = true;
+              st.selectedLeft = null;
+              renderRepaso();
+            } else {
+              st.errors += 1;
+              btn.classList.add("wrong");
+              setTimeout(() => {
+                btn.classList.remove("wrong");
+                st.selectedLeft = null;
+                renderRepaso();
+              }, 450);
+            }
+          });
+        });
+
+        maContainer.querySelectorAll(".match-reset-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const gid = btn.getAttribute("data-gameid");
+            delete matchState[gid];
+            renderRepaso();
+          });
+        });
+      }
+    }
+
+    chSelect?.addEventListener("change", (e) => {
+      currentFilter = e.target.value;
+      renderRepaso();
+    });
+
+    modeBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        currentMode = btn.getAttribute("data-repasomode");
+        modeBtns.forEach((b) => b.classList.toggle("active", b === btn));
+        renderRepaso();
+      });
+    });
+
+    renderRepaso();
+  }
+
+  // ================= APARTADO 7: BANCO EXPANDTESTING (159 PREGUNTAS) =================
+  function initExpandBankView() {
+    if (!window.ISTQB_EXPANDTESTING_QUESTIONS) return;
+    const chSelect = document.getElementById("exp-chapter-filter");
+    const quizSelect = document.getElementById("exp-quiz-filter");
+    const weakCheck = document.getElementById("exp-weakness-only");
+    const searchInput = document.getElementById("exp-search-input");
+    const toggleAllBtn = document.getElementById("exp-toggle-all-btn");
+    const countLabel = document.getElementById("exp-count-label");
+    const listContainer = document.getElementById("exp-questions-list");
+
+    let revealAll = false;
+    const revealedMap = {};
+    const userPickedMap = {};
+
+    function renderExpandBank() {
+      const chVal = chSelect ? chSelect.value : "all";
+      const qVal = quizSelect ? quizSelect.value : "all";
+      const weakOnly = weakCheck ? weakCheck.checked : false;
+      const searchVal = (searchInput ? searchInput.value : "").trim().toLowerCase();
+
+      const filtered = window.ISTQB_EXPANDTESTING_QUESTIONS.filter((q) => {
+        if (chVal !== "all" && q.chapter !== parseInt(chVal, 10)) return false;
+        if (qVal !== "all" && q.quiz !== parseInt(qVal, 10)) return false;
+        if (weakOnly && !q.isWeaknessScope) return false;
+        if (searchVal) {
+          const hay = (q.stem + " " + Object.values(q.options).join(" ") + " " + (q.weaknessTags || []).join(" ")).toLowerCase();
+          if (!hay.includes(searchVal)) return false;
+        }
+        return true;
+      });
+
+      if (countLabel) {
+        countLabel.textContent = `Mostrando ${filtered.length} de ${window.ISTQB_EXPANDTESTING_QUESTIONS.length} preguntas recopiladas`;
+      }
+
+      if (!listContainer) return;
+      if (filtered.length === 0) {
+        listContainer.innerHTML = `<div class="card"><p style="color:var(--text-secondary);">No hay preguntas que coincidan con los filtros seleccionados.</p></div>`;
+        return;
+      }
+
+      listContainer.innerHTML = filtered.map((q) => {
+        const isRev = revealAll || !!revealedMap[q.id];
+        const picked = userPickedMap[q.id];
+        const stemHtml = q.hasHtml ? q.stem : `<p style="white-space:pre-line;font-weight:500;">${escapeHtml(q.stem)}</p>`;
+        const tagsHtml = (q.weaknessTags || []).map((t) => `<span class="badge badge-priority">${escapeHtml(t)}</span>`).join(" ");
+
+        const optionsHtml = Object.keys(q.options).map((letter) => {
+          const isCorrect = q.correct.includes(letter);
+          const isPicked = picked === letter;
+          let cls = "option-item";
+          if ((isRev || picked) && isCorrect) cls += " correct-answer";
+          else if (picked && isPicked && !isCorrect) cls += " wrong-answer";
+          else if (isPicked) cls += " selected";
+
+          return `
+            <div class="${cls} exp-opt-btn" data-qid="${q.id}" data-letter="${letter}">
+              <span class="option-letter">${letter.toUpperCase()}</span>
+              <div>${escapeHtml(q.options[letter])}</div>
+            </div>
+          `;
+        }).join("");
+
+        const showAnswerBox = isRev || !!picked;
+        const ansBoxHtml = showAnswerBox ? `
+          <div class="explanation-box" style="margin-top:0.85rem;">
+            <strong style="color:${!picked ? "var(--text-primary)" : (q.correct.includes(picked) ? "var(--success-text)" : "var(--danger-text)")};">
+              ${!picked ? `Respuesta correcta: ${q.correct.map((x) => x.toUpperCase()).join(", ")}` : (q.correct.includes(picked) ? "✔ ¡Correcto!" : `✖ Marcaste ${picked.toUpperCase()} — La correcta es ${q.correct.map((x) => x.toUpperCase()).join(", ")}`)}
+            </strong>
+            ${q.explanation ? `<p style="margin-top:0.45rem;font-size:0.9rem;">${escapeHtml(q.explanation)}</p>` : ""}
+          </div>
+        ` : "";
+
+        return `
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.45rem;margin-bottom:0.65rem;">
+              <div style="display:flex;gap:0.35rem;flex-wrap:wrap;align-items:center;">
+                <span class="badge">Sample Quiz ${q.quiz} • Pregunta ${q.qNum}</span>
+                <span class="badge">Capítulo ${q.chapter}</span>
+                ${tagsHtml}
+              </div>
+              <button class="btn btn-sm exp-rev-btn" data-qid="${q.id}">${isRev ? "Ocultar Respuesta" : "Ver Respuesta"}</button>
+            </div>
+            <div class="question-stem" style="margin:0.5rem 0 1rem;">${stemHtml}</div>
+            <div class="options-list">${optionsHtml}</div>
+            ${ansBoxHtml}
+          </div>
+        `;
+      }).join("");
+
+      listContainer.querySelectorAll(".exp-opt-btn").forEach((el) => {
+        el.addEventListener("click", () => {
+          const qid = el.getAttribute("data-qid");
+          const letter = el.getAttribute("data-letter");
+          userPickedMap[qid] = letter;
+          renderExpandBank();
+        });
+      });
+
+      listContainer.querySelectorAll(".exp-rev-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const qid = btn.getAttribute("data-qid");
+          revealedMap[qid] = !revealedMap[qid];
+          renderExpandBank();
+        });
+      });
+    }
+
+    chSelect?.addEventListener("change", renderExpandBank);
+    quizSelect?.addEventListener("change", renderExpandBank);
+    weakCheck?.addEventListener("change", renderExpandBank);
+    searchInput?.addEventListener("input", renderExpandBank);
+    toggleAllBtn?.addEventListener("click", () => {
+      revealAll = !revealAll;
+      toggleAllBtn.textContent = revealAll ? "🙈 Ocultar respuestas" : "👁 Mostrar todas las respuestas";
+      renderExpandBank();
+    });
+
+    renderExpandBank();
   }
 
   function escapeHtml(str) {
